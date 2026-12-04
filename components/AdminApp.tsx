@@ -259,6 +259,19 @@ function Dashboard() {
 const H = ({ children }: { children: string }) => <h2 className="mb-3 mt-8 text-lg font-bold text-navy">{children}</h2>;
 
 const F = {
+  ads: [
+    { key: 'company_name', label: 'Nom de l’entreprise', required: true }, { key: 'title', label: 'Titre de la publicité' },
+    { key: 'description', label: 'Texte', type: 'textarea' }, { key: 'image_url', label: 'Image', type: 'image' },
+    { key: 'link_url', label: 'Lien (https://…)' }, { key: 'phone', label: 'Téléphone WhatsApp (ex. 24177000000)' },
+    { key: 'placement', label: 'Où l’afficher', type: 'select', options: ['les_deux', 'accueil', 'partenaires'], help: 'accueil = page d’accueil ; partenaires = page Espace partenaires ; les_deux = les deux.' },
+    { key: 'starts_on', label: 'Début (facultatif)', type: 'date' }, { key: 'ends_on', label: 'Fin (facultatif)', type: 'date' },
+    { key: 'sort_order', label: 'Ordre d’affichage', type: 'number' }, { key: 'is_active', label: 'Affichée sur le site', type: 'bool' },
+  ] as Field[],
+  adreq: [
+    { key: 'company_name', label: 'Entreprise' }, { key: 'contact_name', label: 'Contact' }, { key: 'phone', label: 'Téléphone' },
+    { key: 'email', label: 'E-mail' }, { key: 'message', label: 'Message', type: 'textarea' },
+    { key: 'status', label: 'Statut', type: 'select', options: ['nouvelle', 'en cours', 'publiée', 'refusée'] },
+  ] as Field[],
   services: [
     { key: 'title', label: 'Titre', required: true }, { key: 'slug', label: 'Identifiant (sans espace, ex. agent-simple)', required: true },
     { key: 'short_description', label: 'Courte description', type: 'textarea' }, { key: 'description', label: 'Description détaillée', type: 'textarea' },
@@ -306,11 +319,11 @@ const F = {
   ] as Field[],
 };
 
-const VIEW: Record<string, string> = { news: '/actualites', media: '/equipe', services: '/services', group: '/bbs-group-holding', content: '/' };
+const VIEW: Record<string, string> = { news: '/actualites', media: '/equipe', services: '/services', group: '/bbs-group-holding', content: '/', ads: '/partenaires' };
 
 const TABS: [string, string][] = [
   ['dash', 'Tableau de bord'], ['quotes', 'Demandes'], ['news', 'Actualités'], ['media', 'Photos/Vidéos'],
-  ['services', 'Services'], ['group', 'Groupe BBS'], ['content', 'Textes du site'], ['messages', 'Messages'],
+  ['services', 'Services'], ['ads', 'Publicités'], ['group', 'Groupe BBS'], ['content', 'Textes du site'], ['messages', 'Messages'],
 ];
 
 export default function AdminApp() {
@@ -370,6 +383,10 @@ export default function AdminApp() {
           <H>Le dirigeant</H><SingleEditor table="leader_profile" fields={F.leader} />
           <H>Pages (À propos, mentions légales…)</H><Manager table="page_contents" pk="slug" fields={F.page} order="slug" asc canAdd={false} canDelete={false} />
           <H>Domaines d’intervention</H><Manager table="intervention_domains" fields={F.domain} order="sort_order" asc hideKey="is_active" defaults={{ is_active: true, sort_order: 99 }} /></>)}
+        {tab === 'ads' && (<><H>Publicités affichées sur le site</H>
+          <Manager table="partner_ads" fields={F.ads} order="sort_order" asc titleKey="company_name" hideKey="is_active" defaults={{ placement: 'les_deux', is_active: true, sort_order: 0 }} />
+          <H>Demandes de publicité reçues</H>
+          <Manager table="ad_requests" fields={F.adreq} titleKey="company_name" canAdd={false} /></>)}
         {tab === 'messages' && <Manager table="contact_messages" fields={F.msg} titleKey="full_name" canAdd={false} />}
       </div>
     </div>);

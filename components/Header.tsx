@@ -7,7 +7,7 @@ import { browserDb } from '@/lib/browserClient';
 
 const links = [
   ['/', 'Accueil'], ['/a-propos', 'À propos'], ['/services', 'Services'], ['/domaines', 'Domaines'],
-  ['/equipe', 'Équipe'], ['/actualites', 'Actualités'], ['/bbs-group-holding', 'Groupe BBS'], ['/contact', 'Contact'],
+  ['/equipe', 'Équipe'], ['/actualites', 'Actualités'], ['/bbs-group-holding', 'Groupe BBS'], ['/partenaires', 'Partenaires'], ['/contact', 'Contact'],
 ];
 
 export default function Header({ name }: { name: string }) {

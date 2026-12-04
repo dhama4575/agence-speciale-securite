@@ -1,9 +1,12 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { formatPhone, waLink } from '@/lib/data';
+import { PartnersStrip } from './Partners';
 
 export default function Footer({ s }: { s: Record<string, string> }) {
   return (
+    <>
+    <PartnersStrip />
     <footer className="bg-navy-deep text-white/80">
       <div className="flag-bar" />
       <div className="mx-auto grid max-w-6xl gap-10 px-5 py-12 md:grid-cols-3">
@@ -39,5 +42,6 @@ export default function Footer({ s }: { s: Record<string, string> }) {
       </div>
       <div className="flag-bar" />
     </footer>
+    </>
   );
 }
