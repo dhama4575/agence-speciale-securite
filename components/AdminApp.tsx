@@ -135,7 +135,7 @@ function Manager({ table, pk = 'id', fields, order = 'created_at', asc = false, 
 function SingleEditor({ table, fields }: { table: string; fields: Field[] }) {
   const [d, setD] = useState<any>(null);
   const [msg, setMsg] = useState('');
-  useEffect(() => { db().from(table).select('*').eq('id', 1).maybeSingle().then(({ data }) => setD(data ?? {})); }, [table]);
+  useEffect(() => { db().from(table).select('*').eq('id', 1).maybeSingle().then(({ data }: any) => setD(data ?? {})); }, [table]);
   async function save() {
     setMsg('Enregistrement…');
     const p: any = { ...d }; delete p.updated_at;
@@ -154,7 +154,7 @@ function SingleEditor({ table, fields }: { table: string; fields: Field[] }) {
 function Settings() {
   const [rows, setRows] = useState<any[]>([]);
   const [msg, setMsg] = useState('');
-  useEffect(() => { db().from('site_settings').select('*').order('key').then(({ data }) => setRows(data ?? [])); }, []);
+  useEffect(() => { db().from('site_settings').select('*').order('key').then(({ data }: any) => setRows(data ?? [])); }, []);
   async function save() {
     setMsg('Enregistrement…');
     const { error } = await db().from('site_settings').upsert(rows.map((r) => ({ key: r.key, label: r.label, value: r.value })));
@@ -219,9 +219,9 @@ function Dashboard() {
   const [q, setQ] = useState<any[]>([]);
   const [unread, setUnread] = useState(0);
   useEffect(() => {
-    db().from('admin_stats').select('*').maybeSingle().then(({ data }) => setS(data));
-    db().from('quote_requests').select('reference,first_name,last_name,service_slug,status,created_at').order('created_at', { ascending: false }).limit(200).then(({ data }) => setQ(data ?? []));
-    db().from('contact_messages').select('id', { count: 'exact', head: true }).eq('is_read', false).then(({ count }) => setUnread(count ?? 0));
+    db().from('admin_stats').select('*').maybeSingle().then(({ data }: any) => setS(data));
+    db().from('quote_requests').select('reference,first_name,last_name,service_slug,status,created_at').order('created_at', { ascending: false }).limit(200).then(({ data }: any) => setQ(data ?? []));
+    db().from('contact_messages').select('id', { count: 'exact', head: true }).eq('is_read', false).then(({ count }: any) => setUnread(count ?? 0));
   }, []);
   const top: Record<string, number> = {}; q.forEach((r) => { top[r.service_slug] = (top[r.service_slug] || 0) + 1; });
   const Card = ({ t, v }: { t: string; v: any }) => <div className="rounded-lg border-t-4 border-gold bg-white p-4 shadow-sm"><p className="text-2xl font-bold text-navy">{v ?? '…'}</p><p className="text-xs text-gray-600">{t}</p></div>;
