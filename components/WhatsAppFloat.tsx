@@ -1,10 +1,16 @@
-import { formatPhone, waLink } from '@/lib/data';
+import { formatPhone, getServices, waLink } from '@/lib/data';
 import ChatAssistant from './ChatAssistant';
 
-export default function WhatsAppFloat({ s }: { s: Record<string, string> }) {
+export default async function WhatsAppFloat({ s }: { s: Record<string, string> }) {
+  const services = await getServices();
   return (
     <>
-      <ChatAssistant waLink={waLink(s.whatsapp_1, s.whatsapp_default_message)} />
+      <ChatAssistant
+        waLink={waLink(s.whatsapp_1, s.whatsapp_default_message)}
+        numbers={[s.whatsapp_1, s.whatsapp_2]}
+        address={s.address}
+        services={services}
+      />
       <div className="fixed bottom-4 right-4 z-40 flex flex-col items-end gap-2" style={{ marginBottom: 'env(safe-area-inset-bottom)' }}>
         <details className="group">
           <summary className="btn btn-wa pulse-soft cursor-pointer list-none rounded-full !px-5 shadow-lg">WhatsApp</summary>
