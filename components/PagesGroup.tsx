@@ -1,10 +1,16 @@
 import { getGroup, getMedia, getNews } from '@/lib/content';
+import { getSettings } from '@/lib/data';
+import { toEmbed } from '@/lib/browserClient';
 import { PageTitle } from './PagesInfo';
 
 const isVideoFile = (u: string) => /\.(mp4|webm|mov)(\?|$)/i.test(u);
-const Video = ({ url }: { url: string }) =>
-  isVideoFile(url) ? <video src={url} controls preload="metadata" className="w-full rounded-md" />
-    : <a href={url} target="_blank" rel="noopener noreferrer" className="btn btn-navy !py-2">Voir la vidéo</a>;
+
+function Video({ url }: { url: string }) {
+  const yt = toEmbed(url);
+  if (yt) return <iframe src={yt} title="Vidéo" loading="lazy" allowFullScreen className="aspect-video w-full rounded-md" />;
+  if (isVideoFile(url)) return <video src={url} controls preload="metadata" className="w-full rounded-md" />;
+  return <a href={url} target="_blank" rel="noopener noreferrer" className="btn btn-navy !py-2">Voir la vidéo</a>;
+}
 
 export async function Bbs() {
   const { info, companies } = await getGroup();
@@ -21,7 +27,7 @@ export async function Bbs() {
         <h2 className="h2 mt-12">Les entreprises du groupe</h2>
         <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {companies.map((c: any) => (
-            <article key={c.id} className="flex flex-col rounded-lg border-t-4 border-gold bg-white p-5 shadow-sm">
+            <article key={c.id} className="lift flex flex-col rounded-lg border-t-4 border-gold bg-white p-5 shadow-sm">
               {c.logo_url && <img src={c.logo_url} alt={c.name} className="mb-3 h-16 w-auto object-contain" />}
               <h3 className="font-bold text-navy">{c.name}</h3>
               {c.activity_domain && <p className="mt-1 text-xs font-semibold uppercase text-gold">{c.activity_domain}</p>}
@@ -38,21 +44,21 @@ export async function Bbs() {
 }
 
 export async function Equipe() {
-  const media = await getMedia();
+  const [media, s] = await Promise.all([getMedia(), getSettings()]);
   const photos = media.filter((m: any) => m.kind === 'photo');
   const videos = media.filter((m: any) => m.kind === 'video');
   return (
     <>
       <PageTitle eyebrow="Notre équipe" title="Nos agents et nos équipes" />
       <div className="section">
-        <img src="/images/equipe.jpg" alt="Équipe de sécurité Agence Spéciale" className="w-full max-w-3xl rounded-lg" />
+        <img src={s.team_image || '/images/equipe.jpg'} alt="Équipe de sécurité Agence Spéciale" className="w-full max-w-3xl rounded-lg" />
         {photos.length > 0 && (
           <>
             <h2 className="h2 mt-12">Galerie photos</h2>
             <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-3">
               {photos.map((m: any) => (
                 <figure key={m.id}>
-                  <img src={m.url} alt={m.title ?? 'Photo'} loading="lazy" className="aspect-square w-full rounded-md object-cover" />
+                  <img src={m.url} alt={m.title ?? 'Photo'} loading="lazy" className="lift aspect-square w-full rounded-md object-cover" />
                   {m.title && <figcaption className="mt-1 text-xs text-gray-600">{m.title}</figcaption>}
                 </figure>
               ))}
@@ -90,13 +96,8 @@ export async function Actualites() {
               </p>
               <h2 className="mt-1 text-xl font-bold text-navy">{p.title}</h2>
               {p.excerpt && <p className="mt-2 text-gray-700">{p.excerpt}</p>}
-              {(p.content || p.video_url) && (
-                <details className="mt-3">
-                  <summary className="btn btn-navy inline-flex cursor-pointer list-none !py-2">Lire la suite</summary>
-                  {p.content && <p className="mt-3 whitespace-pre-line text-gray-700">{p.content}</p>}
-                  {p.video_url && <div className="mt-3"><Video url={p.video_url} /></div>}
-                </details>
-              )}
+              {p.content && <p className="mt-3 whitespace-pre-line text-gray-700">{p.content}</p>}
+              {p.video_url && <div className="mt-4"><Video url={p.video_url} /></div>}
             </div>
           </article>
         ))}

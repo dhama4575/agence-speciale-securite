@@ -1,13 +1,9 @@
 'use client';
 /* eslint-disable @next/next/no-img-element */
 import { useCallback, useEffect, useState } from 'react';
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { browserDb, toEmbed } from '@/lib/browserClient';
 
-// Adresse + clé PUBLIQUE (la sécurité est assurée par les règles RLS de Supabase).
-const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://htkfalbmmanfcnodpbdb.supabase.co';
-const KEY_ = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_3QIPHajtl6Q3R7NQB9VLdg_8G38RUpJ';
-let client: SupabaseClient | null = null;
-const db = (): any => (client ??= createClient(URL_, KEY_, { auth: { persistSession: true, autoRefreshToken: true } }));
+const db = (): any => browserDb();
 
 const inp = 'mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-3 text-base focus:border-gold focus:outline-none focus:ring-1 focus:ring-gold';
 const lab = 'block text-sm font-semibold text-navy';
@@ -27,6 +23,15 @@ async function upload(file: File, folder: string) {
 }
 const slugify = (s: string) => (s || 'article').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const waNumber = (p: string) => { let d = (p || '').replace(/\D/g, '').replace(/^00/, ''); if (!d.startsWith('241')) d = '241' + d.replace(/^0/, ''); return d; };
+
+function Preview({ url }: { url?: string | null }) {
+  if (!url) return null;
+  const yt = toEmbed(url);
+  if (yt) return <iframe src={yt} title="Vidéo" className="mt-2 aspect-video w-full rounded" allowFullScreen />;
+  if (/\.(mp4|webm|mov)(\?|$)/i.test(url)) return <video src={url} controls preload="metadata" className="mt-2 max-h-64 w-full rounded" />;
+  if (/\.(jpe?g|png|webp|gif|svg)(\?|$)/i.test(url)) return <img src={url} alt="" className="mt-2 h-32 rounded object-cover" />;
+  return <a href={url} target="_blank" rel="noopener noreferrer" className="mt-2 block text-sm underline">Ouvrir le lien</a>;
+}
 
 function FieldInput({ f, value, onChange, folder }: { f: Field; value: any; onChange: (v: any) => void; folder: string }) {
   const [busy, setBusy] = useState(false);
@@ -53,7 +58,7 @@ function FieldInput({ f, value, onChange, folder }: { f: Field; value: any; onCh
       {(f.type === 'image' || f.type === 'file') && (
         <div className="mt-1">
           {f.type === 'file' && <input className={inp} placeholder="Lien (ex. YouTube) ou envoyez un fichier ci-dessous" value={value ?? ''} onChange={(e) => onChange(e.target.value)} />}
-          {value && /\.(jpe?g|png|webp|gif)(\?|$)/i.test(value) && <img src={value} alt="" className="mb-2 mt-2 h-28 rounded object-cover" />}
+          <Preview url={value} />
           <input type="file" accept={f.type === 'image' ? 'image/*' : 'image/*,video/*'} onChange={onFile} className="mt-2 block w-full text-sm" />
           {busy && <p className="text-xs text-gray-600">Envoi en cours…</p>}
           {err && <p className="text-xs text-red-600">{err}</p>}
@@ -162,9 +167,12 @@ function Settings() {
   }
   return (
     <div className="space-y-4 rounded-lg border bg-white p-4 shadow-sm">
-      {rows.map((r, i) => (
-        <div key={r.key}><label className={lab}>{r.label || r.key}</label>
-          <input className={inp} value={r.value ?? ''} onChange={(e) => setRows((p) => p.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)))} /></div>))}
+      {rows.map((r, i) => {
+        const set = (v: any) => setRows((p) => p.map((x, j) => (j === i ? { ...x, value: v } : x)));
+        if (r.key.endsWith('_image')) return <FieldInput key={r.key} f={{ key: r.key, label: r.label || r.key, type: 'image', help: 'Laissez vide pour garder la photo d’origine.' }} folder="site" value={r.value} onChange={(v) => set(v ?? '')} />;
+        if (r.key.endsWith('_text')) return <div key={r.key}><label className={lab}>{r.label || r.key}</label><textarea rows={4} className={inp} value={r.value ?? ''} onChange={(e) => set(e.target.value)} /></div>;
+        return <div key={r.key}><label className={lab}>{r.label || r.key}</label><input className={inp} value={r.value ?? ''} onChange={(e) => set(e.target.value)} /></div>;
+      })}
       <button className="btn btn-navy" onClick={save}>Enregistrer</button>{msg && <p className="text-sm">{msg}</p>}
     </div>);
 }
@@ -179,6 +187,11 @@ function Quotes() {
   async function save(r: any) {
     const { error } = await db().from('quote_requests').update({ status: r.status, admin_notes: r.admin_notes }).eq('id', r.id);
     setMsg(error ? 'Erreur : ' + error.message : 'Enregistré ✔'); load();
+  }
+  async function removeQuote(id: string) {
+    if (!confirm('Supprimer définitivement cette demande ?')) return;
+    const { error } = await db().from('quote_requests').delete().eq('id', id);
+    setMsg(error ? 'Erreur : ' + error.message : 'Demande supprimée.'); setOpen(null); load();
   }
   const shown = rows.filter((r) => !filter || r.status === filter);
   return (
@@ -208,7 +221,10 @@ function Quotes() {
                 </select></label>
               <label className={lab}>Notes internes
                 <textarea className={inp} rows={3} value={r.admin_notes ?? ''} onChange={(e) => setRows((p) => p.map((x) => (x.id === r.id ? { ...x, admin_notes: e.target.value } : x)))} /></label>
-              <button className="btn btn-navy" onClick={() => save(r)}>Enregistrer</button>
+              <div className="flex flex-wrap gap-2">
+                <button className="btn btn-navy" onClick={() => save(r)}>Enregistrer</button>
+                <button className="btn bg-red-600 text-white" onClick={() => removeQuote(r.id)}>Supprimer</button>
+              </div>
             </div>)}
         </div>))}
     </div>);
@@ -290,6 +306,8 @@ const F = {
   ] as Field[],
 };
 
+const VIEW: Record<string, string> = { news: '/actualites', media: '/equipe', services: '/services', group: '/bbs-group-holding', content: '/' };
+
 const TABS: [string, string][] = [
   ['dash', 'Tableau de bord'], ['quotes', 'Demandes'], ['news', 'Actualités'], ['media', 'Photos/Vidéos'],
   ['services', 'Services'], ['group', 'Groupe BBS'], ['content', 'Textes du site'], ['messages', 'Messages'],
@@ -335,10 +353,11 @@ export default function AdminApp() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-6">
-      <div className="flex items-center justify-between"><h1 className="text-xl font-bold text-navy">Administration</h1><button className="text-sm underline" onClick={logout}>Déconnexion</button></div>
+      <div className="flex items-center justify-between gap-3"><h1 className="text-xl font-bold text-navy">Administration</h1><div className="flex items-center gap-4 text-sm"><a className="font-semibold underline" href="/">← Voir le site</a><button className="underline" onClick={logout}>Déconnexion</button></div></div>
       <div className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-2">
         {TABS.map(([id, l]) => <button key={id} onClick={() => setTab(id)} className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold ${tab === id ? 'bg-navy text-white' : 'bg-gray-100 text-navy'}`}>{l}</button>)}
       </div>
+      {VIEW[tab] && <a href={VIEW[tab]} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-sm font-semibold text-navy underline">Voir cette partie sur le site →</a>}
       <div className="mt-4">
         {tab === 'dash' && <Dashboard />}
         {tab === 'quotes' && <Quotes />}

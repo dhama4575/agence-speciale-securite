@@ -5,10 +5,12 @@ import { formatPhone, waLink } from '@/lib/data';
 export default function Footer({ s }: { s: Record<string, string> }) {
   return (
     <footer className="bg-navy-deep text-white/80">
+      <div className="flag-bar" />
       <div className="mx-auto grid max-w-6xl gap-10 px-5 py-12 md:grid-cols-3">
         <div>
           <Image src="/images/logo-agence.jpg" alt="Logo Agence Spéciale Sécurité" width={720} height={968} className="h-24 w-auto" />
           <p className="mt-4 text-sm">{s.slogan}</p>
+          <p className="mt-2 text-sm">🇬🇦 Libreville, Gabon</p>
         </div>
         <div className="text-sm">
           <p className="font-semibold text-gold">Contact</p>
@@ -35,6 +37,7 @@ export default function Footer({ s }: { s: Record<string, string> }) {
           <p className="text-sm">{s.group_mention}</p>
         </div>
       </div>
+      <div className="flag-bar" />
     </footer>
   );
 }
