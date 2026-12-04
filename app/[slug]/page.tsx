@@ -5,13 +5,14 @@ import { getServicesFull } from '@/lib/content';
 import { About, Domaines, Leadership, Legal, LEGAL_SLUGS, PageTitle, Services } from '@/components/PagesInfo';
 import { Actualites, Bbs, Equipe } from '@/components/PagesGroup';
 import { ContactForm, QuoteForm } from '@/components/Forms';
+import { PartnersPage } from '@/components/Partners';
 
 export const revalidate = 60;
 
 const TITLES: Record<string, string> = {
   'a-propos': 'À propos', services: 'Nos services', domaines: 'Domaines d’intervention',
   leadership: 'Le leadership et la vision', 'bbs-group-holding': 'Découvrez BBS GROUP HOLDING',
-  equipe: 'Notre équipe', actualites: 'Actualités et vie de l’agence', contact: 'Contact',
+  equipe: 'Notre équipe', partenaires: 'Espace partenaires', actualites: 'Actualités et vie de l’agence', contact: 'Contact',
   devis: 'Demande de devis', 'mentions-legales': 'Mentions légales',
   'conditions-generales': 'Conditions générales de service', confidentialite: 'Politique de confidentialité',
   'conditions-souscription': 'Conditions de souscription',
@@ -32,6 +33,7 @@ export default async function Page({ params, searchParams }: { params: { slug: s
     case 'leadership': return <Leadership />;
     case 'bbs-group-holding': return <Bbs />;
     case 'equipe': return <Equipe />;
+    case 'partenaires': return <PartnersPage s={s} />;
     case 'actualites': return <Actualites />;
     case 'devis': {
       const services = await getServicesFull();
