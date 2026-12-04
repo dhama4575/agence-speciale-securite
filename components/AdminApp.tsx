@@ -7,7 +7,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://htkfalbmmanfcnodpbdb.supabase.co';
 const KEY_ = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_3QIPHajtl6Q3R7NQB9VLdg_8G38RUpJ';
 let client: SupabaseClient | null = null;
-const db = () => (client ??= createClient(URL_, KEY_, { auth: { persistSession: true, autoRefreshToken: true } }));
+const db = (): any => (client ??= createClient(URL_, KEY_, { auth: { persistSession: true, autoRefreshToken: true } }));
 
 const inp = 'mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-3 text-base focus:border-gold focus:outline-none focus:ring-1 focus:ring-gold';
 const lab = 'block text-sm font-semibold text-navy';
